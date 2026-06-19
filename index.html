@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cyberpunk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TrendScope Pro — Future Trending Dashboard</title>
+    <meta name="description" content="Ambient multi-source trending dashboard for developers. Real-time, beautiful, zero backend.">
+    <meta name="theme-color" content="#0a0a1a">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Animated Starfield Background -->
+    <canvas id="starfield" class="starfield"></canvas>
+    <div class="gradient-overlay"></div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Command Palette -->
+    <div id="commandPalette" class="command-palette" aria-hidden="true">
+        <div class="command-palette-backdrop"></div>
+        <div class="command-palette-modal">
+            <div class="command-search">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <input type="text" id="commandInput" placeholder="Search sources, actions, or type '?' for help..." autocomplete="off">
+                <kbd class="shortcut-hint">Esc</kbd>
+            </div>
+            <div id="commandResults" class="command-results"></div>
+            <div class="command-footer">
+                <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+                <span><kbd>Enter</kbd> Select</span>
+                <span><kbd>Esc</kbd> Close</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="detailModal" class="detail-modal" aria-hidden="true">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <button class="modal-close" id="modalClose">&times;</button>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- Settings Panel -->
+    <div id="settingsPanel" class="settings-panel" aria-hidden="true">
+        <div class="settings-backdrop"></div>
+        <div class="settings-content">
+            <div class="settings-header">
+                <h2>Settings</h2>
+                <button class="settings-close" id="settingsClose">&times;</button>
+            </div>
+            <div class="settings-body">
+                <div class="settings-section">
+                    <h3>Theme</h3>
+                    <div class="theme-presets" id="themePresets">
+                        <button data-theme="cyberpunk" class="theme-btn active">
+                            <span class="theme-preview cyberpunk-preview"></span>
+                            <span>Cyberpunk</span>
+                        </button>
+                        <button data-theme="ocean" class="theme-btn">
+                            <span class="theme-preview ocean-preview"></span>
+                            <span>Ocean</span>
+                        </button>
+                        <button data-theme="sunset" class="theme-btn">
+                            <span class="theme-preview sunset-preview"></span>
+                            <span>Sunset</span>
+                        </button>
+                        <button data-theme="midnight" class="theme-btn">
+                            <span class="theme-preview midnight-preview"></span>
+                            <span>Midnight</span>
+                        </button>
+                        <button data-theme="light" class="theme-btn">
+                            <span class="theme-preview light-preview"></span>
+                            <span>Light</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="settings-section">
+                    <h3>Layout</h3>
+                    <div class="layout-options" id="layoutOptions">
+                        <button data-layout="compact" class="layout-btn">Compact</button>
+                        <button data-layout="comfortable" class="layout-btn active">Comfortable</button>
+                        <button data-layout="spacious" class="layout-btn">Spacious</button>
+                    </div>
+                </div>
+                <div class="settings-section">
+                    <h3>Effects</h3>
+                    <label class="toggle-row">
+                        <span>Background Particles</span>
+                        <input type="checkbox" id="toggleParticles" checked>
+                        <span class="toggle-switch"></span>
+                    </label>
+                    <label class="toggle-row">
+                        <span>Sound Effects</span>
+                        <input type="checkbox" id="toggleSound">
+                        <span class="toggle-switch"></span>
+                    </label>
+                    <label class="toggle-row">
+                        <span>Smooth Animations</span>
+                        <input type="checkbox" id="toggleAnimations" checked>
+                        <span class="toggle-switch"></span>
+                    </label>
+                </div>
+                <div class="settings-section">
+                    <h3>Refresh</h3>
+                    <div class="refresh-slider">
+                        <label>Auto-refresh interval</label>
+                        <input type="range" id="refreshInterval" min="1" max="30" value="5">
+                        <span id="refreshValue">5 minutes</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="app">
+        <!-- Header -->
+        <header class="app-header" id="appHeader">
+            <div class="brand">
+                <div class="logo">
+                    <div class="logo-ring"></div>
+                    <div class="logo-ring"></div>
+                    <div class="logo-core">TS</div>
+                </div>
+                <div class="brand-text">
+                    <h1>TrendScope</h1>
+                    <span class="brand-subtitle">Pro</span>
+                </div>
+            </div>
+
+            <div class="header-center">
+                <div class="search-bar" id="searchBar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                    <span class="search-placeholder">Search trends... <kbd>Ctrl K</kbd></span>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <button class="icon-btn" id="sortBtn" title="Sort options">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h12M3 18h6"/></svg>
+                </button>
+                <button class="icon-btn" id="settingsBtn" title="Settings">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </button>
+                <button class="icon-btn" id="refreshBtn" title="Refresh now">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                </button>
+                <button class="icon-btn" id="projectorToggle" title="Projector mode">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Source Tabs & Filter Bar -->
+        <div class="tab-bar" id="tabBar">
+            <div class="source-tabs" id="sourceTabs">
+                <button data-source="github" class="tab active">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                    GitHub
+                </button>
+                <button data-source="hackernews" class="tab">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 22h20L12 2zm0 3.5L18.5 20H5.5L12 5.5z"/></svg>
+                    HackerNews
+                </button>
+                <button data-source="producthunt" class="tab">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.545 10.239v2.546h3.273c.5 0 .909-.409.909-.909 0-.5-.409-.909-.909-.909h-3.273zm-1.636 2.546V7.822h4.909c1.5 0 2.727 1.227 2.727 2.727 0 1.5-1.227 2.727-2.727 2.727h-4.909zM12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2z"/></svg>
+                    Product Hunt
+                </button>
+                <button data-source="devto" class="tab">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.42 10.05c-.18-.16-.46-.23-.84-.23H6l.02 2.44.03 2.5.04 2.5h.58c.38 0 .66-.07.84-.23.25-.21.38-.59.38-1.15v-2.68c0-.56-.13-.94-.38-1.15zM4.28 7.82H.97v9.36h3.31c.91 0 1.58-.2 2.01-.59.43-.39.64-.93.64-1.63V10.05c0-.71-.21-1.24-.64-1.63-.43-.39-1.1-.59-2.01-.6zM4.56 14.5c0 .37-.09.63-.26.78-.17.15-.43.22-.78.22h-.59v-5.59h.59c.35 0 .61.07.78.22.17.15.26.41.26.78v3.59zM8.56 7.82v9.36h2.69v-1.81h-1.16v-2.15h1.1v-1.81h-1.1v-1.78h1.16v-1.81H8.56zM19.42 7.82h-1.98l-1.53 3.91-1.53-3.91h-1.98l2.45 5.91-2.45 3.45h1.97l1.51-2.11 1.51 2.11h1.97l-2.45-3.45 2.45-5.91z"/></svg>
+                    Dev.to
+                </button>
+                <button data-source="all" class="tab">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                    All
+                </button>
+            </div>
+            <div class="filter-pills" id="filterPills">
+                <button class="pill active" data-filter="all">All</button>
+                <button class="pill" data-filter="hot">🔥 Hot</button>
+                <button class="pill" data-filter="rising">📈 Rising</button>
+                <button class="pill" data-filter="new">🆕 New</button>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="refresh-progress">
+            <div class="progress-track">
+                <div class="progress-bar" id="refreshProgress"></div>
+            </div>
+        </div>
+
+        <!-- Stats Bar -->
+        <div class="stats-bar" id="statsBar">
+            <div class="stat-item">
+                <span class="stat-label">Items</span>
+                <span class="stat-value" id="statItems">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Sources</span>
+                <span class="stat-value" id="statSources">4</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Last Refresh</span>
+                <span class="stat-value" id="statRefresh">Never</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Mode</span>
+                <span class="stat-value" id="statMode">Normal</span>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="content" id="content">
+            <div class="loading-state" id="loadingState">
+                <div class="loading-shimmer">
+                    <div class="shimmer-card"></div>
+                    <div class="shimmer-card"></div>
+                    <div class="shimmer-card"></div>
+                    <div class="shimmer-card"></div>
+                    <div class="shimmer-card"></div>
+                    <div class="shimmer-card"></div>
+                </div>
+            </div>
+            <div class="error-state" id="errorState" style="display:none">
+                <div class="error-glow">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <h3>Signal Lost</h3>
+                <p>Could not connect to the data stream. Check your connection or try again.</p>
+                <button id="retryBtn" class="retry-btn">Retry Connection</button>
+            </div>
+            <div class="empty-state" id="emptyState" style="display:none">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <h3>No Results</h3>
+                <p>No trends match your search. Try a different query.</p>
+            </div>
+            <div class="grid" id="trendGrid"></div>
+        </main>
+
+        <!-- Projector Overlay -->
+        <div class="projector-overlay" id="projectorOverlay">
+            <div class="projector-info">
+                <div class="projector-source" id="projectorSource">GitHub</div>
+                <div class="projector-separator">|</div>
+                <div class="projector-timer" id="projectorTimer">Next in 30s</div>
+            </div>
+            <div class="projector-nav">
+                <button id="prevSource" title="Previous">◀</button>
+                <button id="pauseSource" title="Pause/Play">⏸</button>
+                <button id="nextSource" title="Next">▶</button>
+            </div>
+        </div>
+
+        <!-- Status Bar -->
+        <footer class="status-bar" id="statusBar">
+            <div class="status-left">
+                <span class="status-indicator" id="statusIndicator"></span>
+                <span id="statusText">Ready</span>
+            </div>
+            <div class="status-center">
+                <span class="keyboard-hint">Ctrl+K Command · F Fullscreen · Space Pause</span>
+            </div>
+            <div class="status-right">
+                <span id="versionText">v1.0.0</span>
+            </div>
+        </footer>
+    </div>
+
+    <script src="js/background.js"></script>
+    <script src="js/sources.js"></script>
+    <script src="js/projector.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+    </script>
+</body>
+</html>
